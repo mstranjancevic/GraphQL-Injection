@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Edit Blog</title>
+    <title>View Blog</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="centered-page">
@@ -11,7 +11,7 @@
             ← Back
         </div>
         <div class="card review-card">
-            <h2>Edit Blog</h2>
+            <h2>View Blog</h2>
             <div class="review-info">
                 <strong>Blog:</strong>
                 <span id="blogTitle"></span>
@@ -25,8 +25,7 @@
                 <span id="blogAuthor"></span>
             </div>
             <label for="blogContent">Blog</label>
-            <textarea id="blogContent" rows="4" placeholder="Write your blog content..."></textarea>
-            <button onclick="updateBlog()">Save Changes</button>
+            <textarea id="blogContent" rows="4" readonly></textarea>
         </div>
     </div>
     <script src="js/config.js"></script>

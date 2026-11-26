@@ -47,28 +47,4 @@ async function loadBlog() {
     }
 }
 
-async function updateBlog() {
-    const blogId = getQueryParam("blogId");
-    const content = document.getElementById("blogContent").value;
-
-    const query = `
-        mutation {
-            updatePost(id: "${blogId}", input: {
-                content: "${content.replace(/"/g, '\\"')}"
-            }) {
-                id
-                title
-                content
-            }
-        }
-    `;
-
-    try {
-        await graphqlRequest(query);
-        alert("Blog updated successfully!");
-    } catch(err) {
-        alert("Greška: " + err.message);
-    }
-}
-
 document.addEventListener("DOMContentLoaded", loadBlog);
