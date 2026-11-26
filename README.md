@@ -236,6 +236,43 @@ query {
 
 ---
 
+### 7. Nedostatak ograničenja dubine i kompleksnosti upita
+
+**Opis:** GraphQL šema sadrži ciklične veze (`User.posts → Post.author → User.posts → ...`). Server nema podešeno ograničenje dubine niti kompleksnosti upita, pa napadač može poslati duboko ugnežden upit koji prisiljava server na ogroman broj učitavanja iz baze. Ovo je DoS vektor (iscrpljivanje resursa jednim zahtevom).
+
+**Ranjivost:** Ne postoji `MaxQueryDepthInstrumentation` ni `MaxQueryComplexityInstrumentation` u konfiguraciji. Server prihvata upit proizvoljne dubine koristeći ciklus `posts → author → posts → author → ...`.
+
+**Zaštita:** Dodati instrumentaciju u graphql-java:
+```java
+@Bean
+public Instrumentation depthInstrumentation() {
+    return new MaxQueryDepthInstrumentation(7);
+}
+
+@Bean
+public Instrumentation complexityInstrumentation() {
+    return new MaxQueryComplexityInstrumentation(200);
+}
+```
+
+---
+
+### 8. Zaobilaženje rate limita kroz batching i aliase
+
+**Opis:** Aplikacija ima naivni rate limiter (`RateLimitFilter`) koji broji **HTTP zahteve** po IP adresi (npr. 5 zahteva u minuti na `/graphql`). Pošto GraphQL dozvoljava više operacija u jednom zahtevu — kroz **aliase** ili kroz **batch** niz upita — napadač može izvesti proizvoljno mnogo logičkih `login` pokušaja trošeći samo jedan zahtev iz limita. Time je rate limiting kao zaštita od brute-force napada efektivno zaobiđen.
+
+**Ranjiv kod:** `RateLimitFilter` inkrementira brojač jednom po HTTP zahtevu, bez obzira na broj GraphQL operacija unutar njega.
+
+**Princip eksploatacije:** Umesto jednog `login` po zahtevu, napadač u jedan zahtev stavi veliki broj aliasiranih `login` operacija (`a1: login(...) { token } a2: login(...) { token } ...`), od kojih svaka proba drugu lozinku. Svih N pokušaja se računa kao 1 zahtev.
+
+**Zaštita:**
+- Brojati rate limit po broju GraphQL operacija/aliasa, a ne po HTTP zahtevu.
+- Ograničiti maksimalan broj aliasa i operacija po zahtevu.
+- Isključiti batchovanje upita ako nije potrebno.
+- Dodati lockout/odgodu po nalogu nakon više neuspelih prijava.
+
+---
+
 ## Mehanizmi zaštite (GraphQL-fix grana)
 
 | Ranjivost | Zaštita |
@@ -246,6 +283,8 @@ query {
 | Introspection | Isključen u application.properties |
 | Broken Access Control | JWT token validacija |
 | Hidden post | postPassword uklonjeno iz sheme |
+| Neograničena dubina/kompleksnost upita | MaxQueryDepth / MaxQueryComplexity instrumentacija |
+| Rate limit bypass (batching/aliasi) | Limit po operaciji + ograničenje broja aliasa/operacija |
 
 ---
 
