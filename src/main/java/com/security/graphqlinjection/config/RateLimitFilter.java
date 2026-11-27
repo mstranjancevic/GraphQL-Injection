@@ -28,8 +28,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Order(1)
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    // Maksimalan broj HTTP zahteva po IP adresi unutar prozora
-    private static final int MAX_REQUESTS = 5;
+    // Maksimalan broj HTTP zahteva po IP adresi unutar prozora.
+    // Namerno dovoljno visok da normalno koriscenje UI-ja prolazi; obara ga
+    // tek brute-force skripta sa mnogo UZASTOPNIH zahteva. Jedan zahtev sa vise
+    // aliasiranih/batch operacija se racuna kao 1 i tako ZAOBILAZI limit.
+    private static final int MAX_REQUESTS = 60;
     // Trajanje prozora u milisekundama
     private static final long WINDOW_MS = 60_000;
 
